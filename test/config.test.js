@@ -18,6 +18,7 @@ test("creates the default config with root-relative paths and aliases", () => {
   assert.equal(config.artifactRoot, ".ai");
   assert.equal(config.paths.plans, "plans");
   assert.equal(config.paths.adrs, "decisions/adrs");
+  assert.equal(config.pathAliases["context.md"], "context.md");
   assert.equal(config.pathAliases["docs/superpowers/plans"], "plans");
   assert.equal(config.pathAliases["docs/superpowers"], undefined);
 });
@@ -73,6 +74,7 @@ test("resolves artifact paths through artifactRoot unless absolute", () => {
 test("resolves alias destinations while preserving nested filenames", () => {
   const config = createDefaultConfig();
 
+  assert.equal(resolveAliasDestination(config, "context.md"), ".ai/context.md");
   assert.equal(
     resolveAliasDestination(config, "docs/superpowers/plans/2026-05-18-plan.md"),
     ".ai/plans/2026-05-18-plan.md"

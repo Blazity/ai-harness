@@ -12,6 +12,7 @@
     "skills": "skills"
   },
   "pathAliases": {
+    "context.md": "context.md",
     "docs/superpowers/plans": "plans",
     "docs/superpowers/specs": "research",
     "docs/adrs": "decisions/adrs",

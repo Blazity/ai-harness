@@ -18,6 +18,7 @@ import {
   defaultAgentsMd,
   defaultClaudeMd,
   defaultConfigJson,
+  defaultInitialAdrMd,
   defaultLanguageMd,
   defaultSetupSkillMd,
   defaultMemoryReadme,
@@ -131,6 +132,19 @@ async function addRequiredArtifactFindings(repoRoot, config, findings) {
     }));
   } else if (memoryReadmeKind !== "file") {
     findings.push(manualFinding("file-collision", `${memoryReadme} exists but is not a file`));
+  }
+
+  const initialAdr = path.join(resolveArtifactPath(config, "adrs"), "0001-use-ai-harness.md");
+  const initialAdrKind = await getPathKind(repoPath(repoRoot, initialAdr));
+  if (initialAdrKind === "missing") {
+    findings.push(fixableFinding("missing-initial-adr", `${initialAdr} is missing`, {
+      type: "write",
+      relativePath: initialAdr,
+      absolutePath: repoPath(repoRoot, initialAdr),
+      content: `${defaultInitialAdrMd()}\n`
+    }));
+  } else if (initialAdrKind !== "file") {
+    findings.push(manualFinding("file-collision", `${initialAdr} exists but is not a file`));
   }
 }
 
@@ -279,6 +293,10 @@ async function addAliasFindings(repoRoot, config, findings) {
     }
 
     const kind = await getPathKind(aliasAbsolutePath);
+    if (kind === "file" && isFileAlias(alias, config.pathAliases[alias])) {
+      await addAliasFileFinding(repoRoot, findings, aliasRelativePath, config);
+      continue;
+    }
     if (kind !== "directory") {
       findings.push(manualFinding("alias-root-collision", `${aliasRelativePath} exists but is not a directory`));
       continue;
@@ -307,6 +325,28 @@ async function addAliasFindings(repoRoot, config, findings) {
       }
     }
   }
+}
+
+async function addAliasFileFinding(repoRoot, findings, file, config) {
+  const to = resolveAliasDestination(config, file);
+  const fromAbsolutePath = repoPath(repoRoot, file);
+  const toAbsolutePath = repoPath(repoRoot, to);
+  if (await fileExists(toAbsolutePath)) {
+    findings.push(manualFinding("alias-target-collision", `${file} maps to ${to}, but the target already exists`));
+    return;
+  }
+
+  findings.push(fixableFinding("misplaced-alias-file", `${file} should move to ${to}`, {
+    type: "move",
+    from: file,
+    to,
+    fromAbsolutePath,
+    toAbsolutePath
+  }));
+}
+
+function isFileAlias(alias, target) {
+  return path.extname(normalizePath(alias)) !== "" || path.extname(normalizePath(target)) !== "";
 }
 
 function writeConfigAction(repoRoot, templateName = "standard") {
