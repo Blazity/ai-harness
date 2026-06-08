@@ -1,3 +1,25 @@
+# ⚠️ Moved to Atlas Core
+
+**AI Harness is now Atlas Core.** It is published as `@blazity-atlas/core` and developed in [**Blazity/atlas**](https://github.com/Blazity/atlas). The CLI (`atlas`) and its behavior are unchanged under the new name. This repository is no longer maintained and will be archived — please switch to Atlas Core.
+
+**Install**
+
+```bash
+npx --yes @blazity-atlas/core@latest init
+```
+
+**Inside Claude Code**
+
+```text
+/plugin marketplace add Blazity/atlas
+/plugin install atlas@blazity
+/atlas:setup
+```
+
+The original AI Harness documentation is preserved below for reference.
+
+---
+
 # ai-harness
 
 Config-driven AI agent documentation harness for project repositories.
