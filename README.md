@@ -50,7 +50,7 @@ Preview first:
 npx --yes @blazity-atlas/ai-harness@latest init --dry-run
 ```
 
-The installer is idempotent. It creates `.ai/config.json`, the configured `.ai/` folders, `AGENTS.md` managed instructions, a Claude shim, supported skill-discovery links, and a local `setup` skill when it can do so safely.
+The installer is idempotent. It creates `.ai/config.json`, the configured `.ai/` folders, the starter ADR, `AGENTS.md` managed instructions, a Claude shim, supported skill-discovery links, and a local `setup` skill when it can do so safely.
 
 After installation, ask your agent to use the `setup` skill. The skill inspects the repository, asks whether you want standard setup or repository-specific customization, and fills the first useful `AGENTS.md`, vocabulary, and memory files. If you choose customization, the skill lazy-loads its longer customization workflow from `setup/customization.md`.
 
@@ -89,6 +89,7 @@ npx --yes @blazity-atlas/ai-harness@latest doctor --fix --force
     "skills": "skills"
   },
   "pathAliases": {
+    "context.md": "context.md",
     "docs/superpowers/plans": "plans",
     "docs/superpowers/specs": "research",
     "docs/adrs": "decisions/adrs",
@@ -103,6 +104,7 @@ Rules:
 - `paths` values are relative to `artifactRoot` unless absolute.
 - `pathAliases` keys are legacy or wrong locations relative to the repository root.
 - `pathAliases` values are relative to `artifactRoot` unless absolute.
+- The default `context.md` alias maps the popular root context artifact to `.ai/context.md` when that file is present.
 
 Agents are instructed to map conflicting skill/template paths through this config before reading or writing artifacts.
 
@@ -174,7 +176,7 @@ The plugin only exposes the `setup` skill. It does not replace the npm package o
 - add or refresh managed instruction blocks;
 - repair safe skill symlinks;
 - restore the managed `setup` skill;
-- move files from explicit alias roots to canonical paths.
+- move files from explicit aliases to canonical paths.
 
 It will not:
 

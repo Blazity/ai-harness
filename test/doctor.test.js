@@ -35,6 +35,7 @@ test("init creates a clean harness and is idempotent", async () => {
     const agentsAfterFirstRun = await readFile(path.join(directory, "AGENTS.md"), "utf8");
     const skillAfterFirstRun = await readFile(path.join(directory, ".ai/skills/setup/SKILL.md"), "utf8");
     const customizationAfterFirstRun = await readFile(path.join(directory, ".ai/skills/setup/customization.md"), "utf8");
+    const adrAfterFirstRun = await readFile(path.join(directory, ".ai/decisions/adrs/0001-use-ai-harness.md"), "utf8");
     const second = await runCli(["init"], { cwd: directory });
     const doctor = await runCli(["doctor"], { cwd: directory });
 
@@ -58,10 +59,14 @@ test("init creates a clean harness and is idempotent", async () => {
     assert.match(skillAfterFirstRun, /customization\.md/);
     assert.match(customizationAfterFirstRun, /AI Harness Customization/);
     assert.match(customizationAfterFirstRun, /artifact layout preferences/);
+    assert.match(adrAfterFirstRun, /# ADR 0001: Use AI Harness to Organize AI Documentation/);
+    assert.match(adrAfterFirstRun, /## Decision/);
+    assert.match(adrAfterFirstRun, /Use AI Harness as the canonical workspace for AI-facing project documentation/);
     assert.equal(await readFile(path.join(directory, ".ai/config.json"), "utf8"), configAfterFirstRun);
     assert.equal(await readFile(path.join(directory, "AGENTS.md"), "utf8"), agentsAfterFirstRun);
     assert.equal(await readFile(path.join(directory, ".ai/skills/setup/SKILL.md"), "utf8"), skillAfterFirstRun);
     assert.equal(await readFile(path.join(directory, ".ai/skills/setup/customization.md"), "utf8"), customizationAfterFirstRun);
+    assert.equal(await readFile(path.join(directory, ".ai/decisions/adrs/0001-use-ai-harness.md"), "utf8"), adrAfterFirstRun);
   });
 });
 
@@ -179,6 +184,38 @@ test("doctor --fix moves files from explicit alias roots", async () => {
     assert.equal(fix.exitCode, 0);
     assert.equal(await readFile(path.join(directory, ".ai/plans/example.md"), "utf8"), "# Plan\n");
     await assert.rejects(stat(path.join(directory, "docs/superpowers/plans/example.md")), /ENOENT/);
+  });
+});
+
+test("doctor --fix moves a file from an explicit alias path", async () => {
+  await withTempRepo(async (directory) => {
+    await runCli(["init"], { cwd: directory });
+    await commitAll(directory, "initialize harness");
+    await writeFile(path.join(directory, "context.md"), "# Grill context\n");
+    await commitAll(directory, "add root context");
+
+    const before = await runCli(["doctor"], { cwd: directory });
+    const fix = await runCli(["doctor", "--fix"], { cwd: directory });
+
+    assert.equal(before.exitCode, 1);
+    assert.match(before.stdout, /context\.md should move to \.ai\/context\.md/);
+    assert.equal(fix.exitCode, 0);
+    assert.equal(await readFile(path.join(directory, ".ai/context.md"), "utf8"), "# Grill context\n");
+    await assert.rejects(stat(path.join(directory, "context.md")), /ENOENT/);
+  });
+});
+
+test("doctor --fix reports file alias target collisions as manual", async () => {
+  await withTempRepo(async (directory) => {
+    await runCli(["init"], { cwd: directory });
+    await writeFile(path.join(directory, "context.md"), "root\n");
+    await writeFile(path.join(directory, ".ai/context.md"), "canonical\n");
+
+    const result = await runCli(["doctor", "--fix", "--force"], { cwd: directory });
+
+    assert.equal(result.exitCode, 2);
+    assert.match(result.stdout, /context\.md maps to \.ai\/context\.md, but the target already exists/);
+    assert.equal(await readFile(path.join(directory, ".ai/context.md"), "utf8"), "canonical\n");
   });
 });
 

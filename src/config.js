@@ -2,6 +2,7 @@ import path from "node:path";
 
 const requiredPaths = ["language", "memory", "plans", "research", "decisions", "adrs", "results", "skills"];
 const basePathAliases = {
+  "context.md": "context.md",
   "docs/superpowers/plans": "plans",
   "docs/superpowers/specs": "research",
   "docs/adrs": "decisions/adrs",
